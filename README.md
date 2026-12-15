@@ -5,10 +5,10 @@
 [![Checked with Biome][biome_badge]][biome_link]
 [![License: MIT][license_badge]][license_link]
 
-Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar y dividir) a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
+Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar, multiplicar y dividir) a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
 
 > [!NOTE]
-> Proyecto de pruebas y aprendizaje: tres herramientas que operan con dos números. Sirve como base mínima para experimentar con MCP en TypeScript.
+> Proyecto de pruebas y aprendizaje: cuatro herramientas que operan con dos números. Sirve como base mínima para experimentar con MCP en TypeScript.
 
 ## Índice
 
@@ -52,6 +52,7 @@ Todas reciben dos números, `a` y `b`, y devuelven `{ result }`.
 | ----------- | ------------------------------------------------------------------------- |
 | `add`       | Suma: `a + b`.                                                            |
 | `subtract`  | Resta: `a - b`.                                                           |
+| `multiply`  | Multiplicación: `a × b`.                                                  |
 | `divide`    | División: `a / b`. Si `b` es 0, responde con el error `DIVISION_BY_ZERO`. |
 
 Son de solo lectura y siempre dan el mismo resultado para la misma entrada (`readOnlyHint`, `idempotentHint`) y devuelven el resultado estructurado (`structuredContent`) validado contra su `outputSchema`. Los errores llegan como resultado con `isError: true` y un texto que empieza por su código, para que el modelo pueda leerlos y corregirse: `DIVISION_BY_ZERO` y `NON_FINITE_RESULT` (el resultado se desborda a infinito).

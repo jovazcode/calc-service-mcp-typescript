@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ADD } from '../../src/mcp/tools/add.js';
 import { DIVIDE } from '../../src/mcp/tools/divide.js';
+import { MULTIPLY } from '../../src/mcp/tools/multiply.js';
 import { SUBTRACT } from '../../src/mcp/tools/subtract.js';
 import { type Harness, startHarness } from '../helpers/harness.js';
 
@@ -23,6 +24,8 @@ describe('calculator tools', () => {
     [ADD, -1.5, 0.5, -1],
     [SUBTRACT, 2, 3, -1],
     [SUBTRACT, 10, 0.25, 9.75],
+    [MULTIPLY, 6, 7, 42],
+    [MULTIPLY, -1.5, 2, -3],
     [DIVIDE, 7, 2, 3.5],
     [DIVIDE, -9, 3, -3],
   ])('%s(%d, %d) = %d', async (name, a, b, expected) => {

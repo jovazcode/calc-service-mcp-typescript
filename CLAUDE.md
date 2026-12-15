@@ -6,13 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Test/learning local MCP server (stdio transport) in TypeScript, built with the **official MCP TypeScript SDK v2** (`@modelcontextprotocol/server`, spec 2026-07-28), not the legacy v1 package `@modelcontextprotocol/sdk`.
 
-It exposes three calculator tools, each taking two numbers `a` and `b` (`OperandsSchema`) and returning `{ result }` (`ResultSchema`):
+It exposes four calculator tools, each taking two numbers `a` and `b` (`OperandsSchema`) and returning `{ result }` (`ResultSchema`):
 
 - `add` (`src/mcp/tools/add.ts`): `a + b`.
 - `subtract` (`src/mcp/tools/subtract.ts`): `a - b`.
+- `multiply` (`src/mcp/tools/multiply.ts`): `a * b`.
 - `divide` (`src/mcp/tools/divide.ts`): `a / b`; `b === 0` (including `-0`) → `DIVISION_BY_ZERO` tool error.
 
-Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All three share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`. No resources, prompts, environment variables or data files.
+Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All four share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`. No resources, prompts, environment variables or data files.
 
 ## Naming
 

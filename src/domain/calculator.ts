@@ -28,3 +28,8 @@ export function divide(a: number, b: number): number {
   }
   return finite(a / b);
 }
+
+/** Returns `a * b`. */
+export function multiply(a: number, b: number): number {
+  return finite(a * b);
+}

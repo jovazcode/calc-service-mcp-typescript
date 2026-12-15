@@ -29,9 +29,9 @@ describe('createServer', () => {
     expect(harness.client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
   });
 
-  it('registers the three calculator tools as pure, titled tools', async () => {
+  it('registers the four calculator tools as pure, titled tools', async () => {
     const { tools } = await harness.client.listTools();
-    expect(tools.map(({ name }) => name).sort()).toEqual(['add', 'divide', 'subtract']);
+    expect(tools.map(({ name }) => name).sort()).toEqual(['add', 'divide', 'multiply', 'subtract']);
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(tool).toMatchObject({

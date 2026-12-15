@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/server';
 import { registerAdd } from './mcp/tools/add.js';
 import { registerDivide } from './mcp/tools/divide.js';
+import { registerMultiply } from './mcp/tools/multiply.js';
 import { registerSubtract } from './mcp/tools/subtract.js';
 
 interface PackageInfo {
@@ -26,7 +27,7 @@ export const SERVER_VERSION = pkg.version;
 
 /** Instructions for the model. */
 export const SERVER_INSTRUCTIONS =
-  'Calculadora de pruebas. Usa add, subtract y divide para operar con dos números (a y b). ' +
+  'Calculadora de pruebas. Usa add, subtract, multiply y divide para operar con dos números (a y b). ' +
   'divide responde con el error DIVISION_BY_ZERO si b es 0.';
 
 /**
@@ -44,6 +45,7 @@ export function createServer(): McpServer {
   );
   registerAdd(server);
   registerSubtract(server);
+  registerMultiply(server);
   registerDivide(server);
   return server;
 }

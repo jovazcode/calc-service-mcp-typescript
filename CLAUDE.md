@@ -24,7 +24,7 @@ Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All 
 
 - `src/server.ts`: `createServer()` factory, plus `SERVER_NAME`/`SERVER_VERSION` from `package.json` and `SERVER_INSTRUCTIONS`. Transports call it once per connection (`serveStdio`) or per request (`createMcpHandler`), so it holds no shared mutable state.
 - `src/domain/`: pure domain code, no SDK imports (`calculator.ts`, `calculator-error.ts`). `src/mcp/`: thin adapters, one `registerXxx(server)` module per tool under `src/mcp/tools/`, called from `createServer`. Handlers delegate to the domain.
-- `src/index.ts` only calls `serveStdio(createServer)` and prints a banner to stderr; it is excluded from coverage, so keep logic out of it. It is exercised by `test/stdio.e2e.test.ts` against the compiled `dist/index.js`.
+- `src/index.ts` only calls `serveStdio(createServer)`, prints a banner to stderr and closes the handle on SIGINT/SIGTERM (with a 2 s forced exit as a safety net). It deliberately installs no `uncaughtException`/`unhandledRejection` handlers: Node's default (stack trace on stderr, exit code 1) lets the client see a crash. It is excluded from coverage, so keep logic out of it. It is exercised by `test/stdio.e2e.test.ts` against the compiled `dist/index.js`.
 - Clients launch the compiled `node dist/index.js` (run `npm run build` after changes and reconnect in `/mcp`). Avoid `tsx` for clients: slower start and possible stdout noise.
 - Tests mirror `src/` under `test/`. MCP-level tests use a real `Client` in-process through `createMcpHandler(createServer).fetch` (`startHarness()` in `test/helpers/harness.ts`, negotiates 2026-07-28); the e2e test spawns the stdio binary.
 

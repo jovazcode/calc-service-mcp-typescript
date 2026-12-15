@@ -5,10 +5,10 @@
 [![Checked with Biome][biome_badge]][biome_link]
 [![License: MIT][license_badge]][license_link]
 
-Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar, multiplicar y dividir) a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
+Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar, multiplicar y dividir) y unas constantes matemáticas a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
 
 > [!NOTE]
-> Proyecto de pruebas y aprendizaje: cuatro herramientas que operan con dos números. Sirve como base mínima para experimentar con MCP en TypeScript.
+> Proyecto de pruebas y aprendizaje: cuatro herramientas que operan con dos números y un recurso con constantes matemáticas. Sirve como base mínima para experimentar con MCP en TypeScript.
 
 ## Índice
 
@@ -16,6 +16,7 @@ Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript c
 - [Requisitos](#requisitos-)
 - [Instalación](#instalación-)
 - [Herramientas](#herramientas-)
+- [Recursos](#recursos-)
 - [Uso](#uso-)
 - [Desarrollo](#desarrollo-)
 - [Integración continua](#integración-continua-)
@@ -56,6 +57,23 @@ Todas reciben dos números, `a` y `b`, y devuelven `{ result }`.
 | `divide`    | División: `a / b`. Si `b` es 0, responde con el error `DIVISION_BY_ZERO`. |
 
 Son de solo lectura y siempre dan el mismo resultado para la misma entrada (`readOnlyHint`, `idempotentHint`) y devuelven el resultado estructurado (`structuredContent`) validado contra su `outputSchema`. Los errores llegan como resultado con `isError: true` y un texto que empieza por su código, para que el modelo pueda leerlos y corregirse: `DIVISION_BY_ZERO` y `NON_FINITE_RESULT` (el resultado se desborda a infinito).
+
+## Recursos 📚
+
+El template `calc://constants/{name}` publica constantes matemáticas como recursos de solo lectura en JSON (`application/json`):
+
+| URI                      | Constante               |
+| ------------------------ | ----------------------- |
+| `calc://constants/pi`    | Número pi (π)           |
+| `calc://constants/e`     | Número e                |
+| `calc://constants/phi`   | Número áureo (φ)        |
+| `calc://constants/sqrt2` | Raíz cuadrada de 2 (√2) |
+| `calc://constants/ln2`   | Logaritmo natural de 2  |
+| `calc://constants/ln10`  | Logaritmo natural de 10 |
+
+Cada recurso devuelve `{ name, title, value, description }`. El cliente puede listar todas las constantes y autocompletar `{name}`. Si la constante no existe, la lectura falla con un error de recurso no encontrado que enumera las disponibles.
+
+Ejemplo en Claude Code: adjunta `@calc-service-mcp:calc://constants/pi` y pide el área de un círculo de radio 3. El modelo usará el valor de pi con `multiply`.
 
 ## Uso 🚀
 
@@ -112,8 +130,9 @@ Estructura:
 src/
   index.ts       # punto de entrada stdio (sin lógica)
   server.ts      # factory createServer(): registra las herramientas
-  domain/        # operaciones y errores de la calculadora (sin dependencias del SDK)
+  domain/        # operaciones, errores y constantes (sin dependencias del SDK)
   mcp/tools/     # un módulo por herramienta MCP
+  mcp/resources/ # un módulo por recurso MCP
 test/            # refleja src/; helpers/harness.ts conecta un cliente MCP en el mismo proceso
   stdio.e2e.test.ts  # lanza dist/index.js por stdio
 ```

@@ -13,7 +13,10 @@ It exposes four calculator tools, each taking two numbers `a` and `b` (`Operands
 - `multiply` (`src/mcp/tools/multiply.ts`): `a * b`.
 - `divide` (`src/mcp/tools/divide.ts`): `a / b`; `b === 0` (including `-0`) → `DIVISION_BY_ZERO` tool error.
 
-Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All four share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`. No resources, prompts, environment variables or data files.
+Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All four share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`.
+Resource template `calc://constants/{name}` (`src/mcp/resources/constants.ts`, `CONSTANTS_TEMPLATE`): one read-only `application/json` resource per entry of `MATH_CONSTANTS` (`src/domain/constants.ts`: `pi`, `e`, `phi`, `sqrt2`, `ln2`, `ln10`), body `{ name, title, value, description }`. `list` enumerates them for `resources/list`; `complete.name` uses `constantNamesStartingWith` (prefix, case-insensitive); an unknown name throws the SDK's `ResourceNotFoundError` listing the available names (resources have no `isError` channel).
+
+No prompts, environment variables or data files.
 
 ## Naming
 
@@ -23,7 +26,7 @@ Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All 
 ## Architecture
 
 - `src/server.ts`: `createServer()` factory, plus `SERVER_NAME`/`SERVER_VERSION` from `package.json` and `SERVER_INSTRUCTIONS`. Transports call it once per connection (`serveStdio`) or per request (`createMcpHandler`), so it holds no shared mutable state.
-- `src/domain/`: pure domain code, no SDK imports (`calculator.ts`, `calculator-error.ts`). `src/mcp/`: thin adapters, one `registerXxx(server)` module per tool under `src/mcp/tools/`, called from `createServer`. Handlers delegate to the domain.
+- `src/domain/`: pure domain code, no SDK imports (`calculator.ts`, `calculator-error.ts`, `constants.ts`). `src/mcp/`: thin adapters, one `registerXxx(server)` module per tool or resource under `src/mcp/tools|resources/`, called from `createServer`. Handlers delegate to the domain.
 - `src/index.ts` only calls `serveStdio(createServer)`, prints a banner to stderr and closes the handle on SIGINT/SIGTERM (with a 2 s forced exit as a safety net). It deliberately installs no `uncaughtException`/`unhandledRejection` handlers: Node's default (stack trace on stderr, exit code 1) lets the client see a crash. It is excluded from coverage, so keep logic out of it. It is exercised by `test/stdio.e2e.test.ts` against the compiled `dist/index.js`.
 - Clients launch the compiled `node dist/index.js` (run `npm run build` after changes and reconnect in `/mcp`). Avoid `tsx` for clients: slower start and possible stdout noise.
 - Tests mirror `src/` under `test/`. MCP-level tests use a real `Client` in-process through `createMcpHandler(createServer).fetch` (`startHarness()` in `test/helpers/harness.ts`, negotiates 2026-07-28); the e2e test spawns the stdio binary.

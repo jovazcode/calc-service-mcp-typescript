@@ -27,6 +27,7 @@ describe('createServer', () => {
 
   it('sends instructions to the model', () => {
     expect(harness.client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
+    expect(SERVER_INSTRUCTIONS).toContain('calc://constants/{name}');
   });
 
   it('registers the four calculator tools as pure, titled tools', async () => {

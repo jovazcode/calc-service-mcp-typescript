@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/server';
+import { registerConstants } from './mcp/resources/constants.js';
 import { registerAdd } from './mcp/tools/add.js';
 import { registerDivide } from './mcp/tools/divide.js';
 import { registerMultiply } from './mcp/tools/multiply.js';
@@ -28,7 +29,9 @@ export const SERVER_VERSION = pkg.version;
 /** Instructions for the model. */
 export const SERVER_INSTRUCTIONS =
   'Calculadora de pruebas. Usa add, subtract, multiply y divide para operar con dos números (a y b). ' +
-  'divide responde con el error DIVISION_BY_ZERO si b es 0.';
+  'divide responde con el error DIVISION_BY_ZERO si b es 0. ' +
+  'Las constantes matemáticas (pi, e, phi, sqrt2, ln2, ln10) están en los recursos ' +
+  'calc://constants/{name}.';
 
 /**
  * Builds a new MCP calculator server.
@@ -36,7 +39,8 @@ export const SERVER_INSTRUCTIONS =
  * Transports call this factory once per connection (`serveStdio`) or per
  * request (`createMcpHandler`), so it holds no shared mutable state.
  *
- * Each tool lives in its own module under `src/mcp/tools/` and is registered here.
+ * Each tool or resource lives in its own module under `src/mcp/tools|resources/`
+ * and is registered here.
  */
 export function createServer(): McpServer {
   const server = new McpServer(
@@ -47,5 +51,6 @@ export function createServer(): McpServer {
   registerSubtract(server);
   registerMultiply(server);
   registerDivide(server);
+  registerConstants(server);
   return server;
 }

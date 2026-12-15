@@ -21,9 +21,6 @@
   "license": "MIT",
   "type": "module",
   "private": true,
-  "bin": {
-    "calc-service-mcp-typescript": "dist/index.js"
-  },
   "engines": {
     "node": ">=22"
   },
@@ -47,5 +44,8 @@
     "tsx": "4.23.16",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "bin": {
+    "calc-service-mcp": "dist/index.js"
   }
 }

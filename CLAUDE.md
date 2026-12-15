@@ -14,6 +14,11 @@ It exposes three calculator tools, each taking two numbers `a` and `b` (`Operand
 
 Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All three share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`. No resources, prompts, environment variables or data files.
 
+## Naming
+
+- Full name `calc-service-mcp-typescript` (tool + implementation technology): folder, npm package, repository. Internal to development and deployment.
+- Client-facing name `calc-service-mcp` (no technology): the `bin` key in `package.json`, `serverInfo.name` (`SERVER_NAME` reads that key), the server key in `.mcp.json` and in client configs (`claude mcp add calc-service-mcp ...`).
+
 ## Architecture
 
 - `src/server.ts`: `createServer()` factory, plus `SERVER_NAME`/`SERVER_VERSION` from `package.json` and `SERVER_INSTRUCTIONS`. Transports call it once per connection (`serveStdio`) or per request (`createMcpHandler`), so it holds no shared mutable state.
@@ -64,4 +69,4 @@ The project is local for now (no GitHub remote). Once published, `main` is meant
 
 - `.claude/skills/` is managed by the `skills` CLI (state in `skills-lock.json`); don't edit by hand. Installed: `mcp-builder` (anthropics/skills: MCP server design and evaluations; see `reference/node_mcp_server_v2.md`) and `mcp-typescript-sdk-skills` (official SDK: Skills over MCP). Update with `npx skills update`; add with `npx skills add <owner/repo> --skill <name> -a claude-code`.
 - `.claude/settings.json` enables the project plugins `mcp-server-dev` and `mcp-apps`.
-- `.mcp.json` exposes the MCP docs server (`mcp-docs`) and this server (`calc-service`).
+- `.mcp.json` exposes the MCP docs server (`mcp-docs`) and this server (`calc-service-mcp`).

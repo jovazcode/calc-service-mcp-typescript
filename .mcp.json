@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mcp-docs": {
+      "type": "http",
+      "url": "https://modelcontextprotocol.io/mcp"
+    },
+    "calc-service": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./dist/index.js"]
+    }
+  }
+}

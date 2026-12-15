@@ -11,7 +11,6 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createServer, SERVER_NAME, SERVER_VERSION } from './server.js';
 
 const handle = serveStdio(createServer);
-console.error(`${SERVER_NAME} ${SERVER_VERSION} running on stdio`);
 
 // Close the connection cleanly on Ctrl+C or when the host stops the server.
 // Registering these listeners disables Node's default exit, so a timer
@@ -26,5 +25,9 @@ function shutdown(signal: NodeJS.Signals): void {
 }
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
+
+// Printed last: once it is out, the signal handlers above are in place.
+console.error(`${SERVER_NAME} ${SERVER_VERSION} running on stdio`);
+
 // No uncaughtException/unhandledRejection handlers: Node's default (stack
 // trace on stderr, exit code 1) is the right behaviour for a crash.

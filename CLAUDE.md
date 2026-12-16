@@ -70,7 +70,7 @@ npm run inspector       # MCP Inspector on dist/index.js
 
 ## Git workflow
 
-The project is local for now (no GitHub remote). Once published, `main` is meant to be protected by a GitHub ruleset (no direct pushes, force pushes or deletion) and every change goes through a pull request:
+Public repository `jovazcode/calc-service-mcp-typescript` on GitHub. `main` is protected by a ruleset (no direct pushes, force pushes or deletion), so every change goes through a pull request:
 
 1. Branch off `main` and commit there.
 2. Push and open a PR whose title is a Conventional Commit (`gh pr create --fill`); it becomes the squash commit title on `main`.

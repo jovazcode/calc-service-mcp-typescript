@@ -16,7 +16,14 @@ It exposes four calculator tools, each taking two numbers `a` and `b` (`Operands
 Any result that overflows to ±Infinity → `NON_FINITE_RESULT` tool error. All four share `registerBinaryOperation` (`src/mcp/tools/binary-operation.ts`) and the pure-computation annotations in `src/mcp/annotations.ts`.
 Resource template `calc://constants/{name}` (`src/mcp/resources/constants.ts`, `CONSTANTS_TEMPLATE`): one read-only `application/json` resource per entry of `MATH_CONSTANTS` (`src/domain/constants.ts`: `pi`, `e`, `phi`, `sqrt2`, `ln2`, `ln10`), body `{ name, title, value, description }`. `list` enumerates them for `resources/list`; `complete.name` uses `constantNamesStartingWith` (prefix, case-insensitive); an unknown name throws the SDK's `ResourceNotFoundError` listing the available names (resources have no `isError` channel).
 
-No prompts, environment variables or data files.
+Two currency tools (`NETWORK_READ_ANNOTATIONS`: read-only, `openWorldHint`) backed by `https://cdn.moneyconvert.net/api/latest.json` (≈190 codes relative to USD: ISO 4217 plus crypto, metals and parallel markets such as `DOLARBLUE`):
+
+- `get_exchange_rate` (`src/mcp/tools/get-exchange-rate.ts`): `{ currency, base = 'EUR' }` → `{ currency, currencyName, base, baseName, rate, updatedAt, source }`; `rate` is what 1 `currency` is worth in `base`.
+- `convert_currency` (`src/mcp/tools/convert-currency.ts`): `{ amount ≥ 0, from, to }` → `{ amount, from, to, result, rate, updatedAt, source }`.
+
+Codes share `currencyCode()` (`src/mcp/tools/currency-code.ts`: 2-10 letters, any case); the domain (`src/domain/currency.ts`) normalizes them, crosses rates through the table base and names currencies in Spanish with `Intl.DisplayNames` (falling back to the code). Unknown code → `UNKNOWN_CURRENCY`; no rates → `RATES_UNAVAILABLE`. Static resource `calc://currencies` (`src/mcp/resources/currencies.ts`): `{ updatedAt, source, currencies: [{ code, name }] }`.
+
+No prompts, environment variables or data files. The currency tools are the only code that uses the network.
 
 ## Naming
 
@@ -25,11 +32,12 @@ No prompts, environment variables or data files.
 
 ## Architecture
 
-- `src/server.ts`: `createServer()` factory, plus `SERVER_NAME`/`SERVER_VERSION` from `package.json` and `SERVER_INSTRUCTIONS`. Transports call it once per connection (`serveStdio`) or per request (`createMcpHandler`), so it holds no shared mutable state.
-- `src/domain/`: pure domain code, no SDK imports (`calculator.ts`, `calculator-error.ts`, `constants.ts`). `src/mcp/`: thin adapters, one `registerXxx(server)` module per tool or resource under `src/mcp/tools|resources/`, called from `createServer`. Handlers delegate to the domain.
-- `src/index.ts` only calls `serveStdio(createServer)`, prints a banner to stderr and closes the handle on SIGINT/SIGTERM (with a 2 s forced exit as a safety net). It deliberately installs no `uncaughtException`/`unhandledRejection` handlers: Node's default (stack trace on stderr, exit code 1) lets the client see a crash. It is excluded from coverage, so keep logic out of it. It is exercised by `test/stdio.e2e.test.ts` against the compiled `dist/index.js`.
+- `src/server.ts`: `createServer()` factory, plus `SERVER_NAME`/`SERVER_VERSION` from `package.json` and `SERVER_INSTRUCTIONS`. Transports call it once per connection (`serveStdio`) or per request (`createMcpHandler`), so it holds no shared mutable state. It takes `ServerDeps` (`{ rates: RatesProvider }`, defaulting to a new moneyconvert provider); transports pass their own context to the factory, so always wrap it: `() => createServer(deps)`.
+- `src/services/moneyconvert.ts`: `RatesProvider` interface and `createMoneyConvertProvider({ fetch, now, url, ttlMs })`: fetches (5 s timeout), validates with Zod, caches the table for 5 minutes and keeps serving the previous one when a refresh fails. The cache lives in the provider, which `src/index.ts` creates once per process.
+- `src/domain/`: pure domain code, no SDK imports (`calculator.ts`, `finite.ts`, `calculator-error.ts`, `constants.ts`, `currency.ts`). `src/mcp/`: thin adapters, one `registerXxx(server)` module per tool or resource under `src/mcp/tools|resources/`, called from `createServer`. Handlers delegate to the domain.
+- `src/index.ts` only creates the rates provider, calls `serveStdio(() => createServer({ rates }))`, prints a banner to stderr and closes the handle on SIGINT/SIGTERM (with a 2 s forced exit as a safety net). It deliberately installs no `uncaughtException`/`unhandledRejection` handlers: Node's default (stack trace on stderr, exit code 1) lets the client see a crash. It is excluded from coverage, so keep logic out of it. It is exercised by `test/stdio.e2e.test.ts` against the compiled `dist/index.js`.
 - Clients launch the compiled `node dist/index.js` (run `npm run build` after changes and reconnect in `/mcp`). Avoid `tsx` for clients: slower start and possible stdout noise.
-- Tests mirror `src/` under `test/`. MCP-level tests use a real `Client` in-process through `createMcpHandler(createServer).fetch` (`startHarness()` in `test/helpers/harness.ts`, negotiates 2026-07-28); the e2e test spawns the stdio binary.
+- Tests mirror `src/` under `test/`. MCP-level tests use a real `Client` in-process through `createMcpHandler(() => createServer(deps)).fetch` (`startHarness()` in `test/helpers/harness.ts`, negotiates 2026-07-28); the e2e test spawns the stdio binary. Tests never use the network: `startHarness(deps?)` injects `fakeRates()` (the table in `test/fixtures/rates.ts`, an extract of a real API answer), and the provider tests inject `fetch` and `now`. Assert only stable currency names (`euro`, `peso mexicano`, `dólar estadounidense`): the rest depend on the ICU data of each Node version. The e2e test must not call the currency tools.
 
 ## Commands
 

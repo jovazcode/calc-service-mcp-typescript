@@ -9,8 +9,11 @@
  */
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createServer, SERVER_NAME, SERVER_VERSION } from './server.js';
+import { createMoneyConvertProvider } from './services/moneyconvert.js';
 
-const handle = serveStdio(createServer);
+// One provider for the whole process, so its cache outlives each server.
+const rates = createMoneyConvertProvider();
+const handle = serveStdio(() => createServer({ rates }));
 
 // Close the connection cleanly on Ctrl+C or when the host stops the server.
 // Registering these listeners disables Node's default exit, so a timer

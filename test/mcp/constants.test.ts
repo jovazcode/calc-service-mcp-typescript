@@ -28,7 +28,8 @@ describe('constants resource template', () => {
 
   it('lists one resource per constant', async () => {
     const { resources } = await harness.client.listResources();
-    expect(resources).toEqual(
+    const constants = resources.filter(({ uri }) => uri.startsWith('calc://constants/'));
+    expect(constants).toEqual(
       MATH_CONSTANTS.map(({ name, title, description }) =>
         expect.objectContaining({
           uri: `calc://constants/${name}`,

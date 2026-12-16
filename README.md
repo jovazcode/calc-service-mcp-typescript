@@ -5,10 +5,10 @@
 [![Checked with Biome][biome_badge]][biome_link]
 [![License: MIT][license_badge]][license_link]
 
-Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar, multiplicar y dividir) y unas constantes matemáticas a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
+Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript con el [SDK oficial][sdk_link], que ofrece una calculadora muy sencilla (sumar, restar, multiplicar y dividir), unas constantes matemáticas y el cambio de divisas a clientes MCP (Claude Code, Claude Desktop, MCP Inspector…) a través de **stdio**.
 
 > [!NOTE]
-> Proyecto de pruebas y aprendizaje: cuatro herramientas que operan con dos números y un recurso con constantes matemáticas. Sirve como base mínima para experimentar con MCP en TypeScript.
+> Proyecto de pruebas y aprendizaje: cuatro herramientas que operan con dos números, dos que consultan tasas de cambio en una API externa y recursos con constantes matemáticas y divisas. Sirve como base mínima para experimentar con MCP en TypeScript.
 
 ## Índice
 
@@ -16,6 +16,7 @@ Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript c
 - [Requisitos](#requisitos-)
 - [Instalación](#instalación-)
 - [Herramientas](#herramientas-)
+- [Divisas](#divisas-)
 - [Recursos](#recursos-)
 - [Uso](#uso-)
 - [Desarrollo](#desarrollo-)
@@ -28,7 +29,7 @@ Servidor [Model Context Protocol (MCP)][mcp_link] local, escrito en TypeScript c
 - Transporte **stdio**: sin servidor web ni puertos abiertos.
 - SDK oficial **v2** (`@modelcontextprotocol/server`), especificación MCP 2026-07-28, esquemas con [Zod][zod_link] v4.
 - TypeScript estricto y solo ESM, lint y formato con [Biome][biome_link], tests con [Vitest][vitest_link] y un 100 % de cobertura.
-- Tests de extremo a extremo: un cliente MCP real en el mismo proceso y otro que lanza el binario por stdio.
+- Tests de extremo a extremo: un cliente MCP real en el mismo proceso y otro que lanza el binario por stdio. Los tests no usan la red: las tasas de cambio salen de un fixture.
 
 ## Requisitos 📋
 
@@ -47,7 +48,7 @@ El servidor compilado queda en `dist/index.js`.
 
 ## Herramientas 🧰
 
-Todas reciben dos números, `a` y `b`, y devuelven `{ result }`.
+Las de cálculo reciben dos números, `a` y `b`, y devuelven `{ result }`. Las de divisas están en la sección [Divisas](#divisas-).
 
 | Herramienta | Qué hace                                                                  |
 | ----------- | ------------------------------------------------------------------------- |
@@ -56,11 +57,42 @@ Todas reciben dos números, `a` y `b`, y devuelven `{ result }`.
 | `multiply`  | Multiplicación: `a × b`.                                                  |
 | `divide`    | División: `a / b`. Si `b` es 0, responde con el error `DIVISION_BY_ZERO`. |
 
-Son de solo lectura y siempre dan el mismo resultado para la misma entrada (`readOnlyHint`, `idempotentHint`) y devuelven el resultado estructurado (`structuredContent`) validado contra su `outputSchema`. Los errores llegan como resultado con `isError: true` y un texto que empieza por su código, para que el modelo pueda leerlos y corregirse: `DIVISION_BY_ZERO` y `NON_FINITE_RESULT` (el resultado se desborda a infinito).
+Las cuatro son de solo lectura y siempre dan el mismo resultado para la misma entrada (`readOnlyHint`, `idempotentHint`) y devuelven el resultado estructurado (`structuredContent`) validado contra su `outputSchema`. Los errores llegan como resultado con `isError: true` y un texto que empieza por su código, para que el modelo pueda leerlos y corregirse: `DIVISION_BY_ZERO` y `NON_FINITE_RESULT` (el resultado se desborda a infinito).
+
+## Divisas 💱
+
+Dos herramientas consultan las tasas de cambio actuales en la API pública de [moneyconvert.net][moneyconvert_link], así que necesitan conexión a internet:
+
+| Herramienta         | Entrada                              | Qué hace                                                        |
+| ------------------- | ------------------------------------ | --------------------------------------------------------------- |
+| `get_exchange_rate` | `currency`, `base` (por defecto EUR) | Valor actual de una divisa: cuánto vale 1 `currency` en `base`. |
+| `convert_currency`  | `amount`, `from`, `to`               | Convierte un importe de la divisa `from` a la divisa `to`.      |
+
+Las divisas se indican con su código ISO 4217 (`EUR`, `USD`, `MXN`, `JPY`…), sin distinguir mayúsculas. Si preguntas por un país, el modelo elige el código de su divisa. La API incluye además criptomonedas (`BTC`, `ETH`), metales (`XAU`) y algunos mercados paralelos (`DOLARBLUE`). El recurso `calc://currencies` devuelve en JSON la lista completa, unas 190, con el código y el nombre en español de cada una.
+
+Las respuestas incluyen el nombre de la divisa, la tasa aplicada (`rate`), la fecha de las tasas (`updatedAt`) y el origen de los datos (`source`):
+
+```json
+{
+  "amount": 100,
+  "from": "EUR",
+  "to": "MXN",
+  "result": 2130.4854580635283,
+  "rate": 21.304854580635283,
+  "updatedAt": "2026-12-16T11:43:00.810164Z",
+  "source": "moneyconvert.net"
+}
+```
+
+- Las tasas se guardan en memoria 5 minutos, lo mismo que las cachea la propia API. Si una actualización falla, el servidor sigue respondiendo con las últimas tasas que tenga, y `updatedAt` indica de cuándo son.
+- Errores: `UNKNOWN_CURRENCY` (el código no existe) y `RATES_UNAVAILABLE` (no se han podido obtener las tasas).
+- Son tasas de referencia, sin garantía: no las uses para operaciones reales. El uso de la API está sujeto a los [términos de moneyconvert.net][moneyconvert_terms_link].
+
+Ejemplo en Claude Code: «¿cuánto vale hoy un dólar?» o «convierte 250 libras a yenes».
 
 ## Recursos 📚
 
-El template `calc://constants/{name}` publica constantes matemáticas como recursos de solo lectura en JSON (`application/json`):
+Además de `calc://currencies` (ver [Divisas](#divisas-)), el template `calc://constants/{name}` publica constantes matemáticas como recursos de solo lectura en JSON (`application/json`):
 
 | URI                      | Constante               |
 | ------------------------ | ----------------------- |
@@ -129,8 +161,9 @@ Estructura:
 ```text
 src/
   index.ts       # punto de entrada stdio (sin lógica)
-  server.ts      # factory createServer(): registra las herramientas
-  domain/        # operaciones, errores y constantes (sin dependencias del SDK)
+  server.ts      # factory createServer(): registra las herramientas y los recursos
+  domain/        # operaciones, errores, constantes y divisas (sin dependencias del SDK)
+  services/      # cliente de la API de tasas de cambio (con caché)
   mcp/tools/     # un módulo por herramienta MCP
   mcp/resources/ # un módulo por recurso MCP
 test/            # refleja src/; helpers/harness.ts conecta un cliente MCP en el mismo proceso
@@ -174,4 +207,6 @@ Dependabot mantiene al día las dependencias de npm y las actions.
 [vitest_link]: https://vitest.dev
 [node_link]: https://nodejs.org
 [cspell_link]: https://cspell.org
+[moneyconvert_link]: https://moneyconvert.net
+[moneyconvert_terms_link]: https://moneyconvert.net/company/terms/
 [conventional_commits_link]: https://www.conventionalcommits.org/es/v1.0.0/

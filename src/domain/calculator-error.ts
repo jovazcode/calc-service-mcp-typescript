@@ -1,5 +1,6 @@
 /** Stable codes of expected calculator failures. */
-export type CalculatorErrorCode = 'DIVISION_BY_ZERO' | 'NON_FINITE_RESULT';
+export type CalculatorErrorCode =
+  'DIVISION_BY_ZERO' | 'NON_FINITE_RESULT' | 'UNKNOWN_CURRENCY' | 'RATES_UNAVAILABLE';
 
 /**
  * Expected calculator failure with a stable `code` clients can interpret.

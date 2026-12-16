@@ -1,15 +1,5 @@
 import { CalculatorError } from './calculator-error.js';
-
-/** Fails when an operation overflows to ±Infinity. */
-function finite(result: number): number {
-  if (!Number.isFinite(result)) {
-    throw new CalculatorError(
-      'NON_FINITE_RESULT',
-      'El resultado no es un número finito (desbordamiento).',
-    );
-  }
-  return result;
-}
+import { finite } from './finite.js';
 
 /** Returns `a + b`. */
 export function add(a: number, b: number): number {

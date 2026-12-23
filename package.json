@@ -33,12 +33,12 @@
   },
   "homepage": "https://github.com/jovazcode/calc-service-mcp-typescript#readme",
   "dependencies": {
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "tsx": "4.23.16",
